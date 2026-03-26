@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minha Agenda - Comando de Voz</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Righteous&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .title {
+            font-family: 'Righteous', cursive;
+            font-size: 1.8rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .voice-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .voice-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            margin: 0 auto 1rem;
+            display: block;
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .voice-button:active {
+            transform: scale(0.95);
+        }
+
+        .voice-button.listening {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .voice-hint {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .mensagem {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .mensagem.sucesso {
+            background: rgba(76, 217, 100, 0.2);
+            border: 2px solid rgba(76, 217, 100, 0.4);
+        }
+
+        .mensagem.erro {
+            background: rgba(255, 59, 48, 0.2);
+            border: 2px solid rgba(255, 59, 48, 0.4);
+        }
+
+        .dicas {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+        }
+
+        .dicas h3 {
+            margin-bottom: 1rem;
+        }
+
+        .dicas ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .dicas li {
+            padding: 0.5rem 0;
+            padding-left: 2rem;
+            position: relative;
+        }
+
+        .dicas li:before {
+            content: '🎙️';
+            position: absolute;
+            left: 0;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .compromisso-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .compromisso-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .badges {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .data-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .hora-badge {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-remover {
+            background: rgba(255, 59, 48, 0.3);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .compromisso-descricao {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            margin-bottom: 0.5rem;
+        }
+
+        .alerta-info {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #loading {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">📅 Minha Agenda</h1>
+        <p class="subtitle">Comandos de voz • Alertas sonoros</p>
+    </div>
+
+    <div class="container">
+        <div class="voice-section">
+            <button id="voiceBtn" class="voice-button">🎤</button>
+            <p class="voice-hint" id="voiceHint">Clique para falar</p>
+            <div id="mensagem" class="mensagem hidden"></div>
+        </div>
+
+        <div id="dicas" class="dicas">
+            <h3>💡 Como usar:</h3>
+            <ul>
+                <li>"Tenho que atender um cliente às 14h"</li>
+                <li>"Buscar a filha na escola às 17h30"</li>
+                <li>"Reunião amanhã às 10h, me lembre 30 minutos antes"</li>
+                <li>"Ligar para o dentista hoje às 15h"</li>
+            </ul>
+        </div>
+
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem;">Processando...</p>
+        </div>
+
+        <div id="compromissosContainer">
+            <h2 class="section-title">🕐 Próximos Compromissos (<span id="contador">0</span>)</h2>
+            <div id="listaCompromissos"></div>
+        </div>
+    </div>
+
+    <script>
+        let compromissos = [];
+        let recognition = null;
+        let isListening = false;
+        let audioContext = null;
+
+        // Carregar compromissos do localStorage
+        function carregarCompromissos() {
+            const saved = localStorage.getItem('compromissos-voz');
+            if (saved) {
+                compromissos = JSON.parse(saved);
+                renderizarCompromissos();
+            }
+        }
+
+        // Salvar compromissos
+        function salvarCompromissos() {
+            localStorage.setItem('compromissos-voz', JSON.stringify(compromissos));
+        }
+
+        // Pedir permissões
+        function pedirPermissoes() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        // Inicializar reconhecimento de voz
+        function inicializarReconhecimento() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                mostrarMensagem('❌ Seu navegador não suporta reconhecimento de voz. Use o Chrome!', 'erro');
+                return false;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'pt-BR';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceBtn').textContent = '🛑';
+                document.getElementById('voiceHint').textContent = '🎤 Escutando... Fale agora!';
+                mostrarMensagem('🎤 Escutando... Diga seu compromisso!', 'info');
+            };
+
+            recognition.onresult = (event) => {
+                const texto = event.results[0][0].transcript;
+                processarComando(texto);
+            };
+
+            recognition.onerror = (event) => {
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤';
+                document.getElementById('voiceHint').textContent = 'Clique para falar';
+                mostrarMensagem(`❌ Erro: ${event.error}`, 'erro');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤';
+                document.getElementById('voiceHint').textContent = 'Clique para falar';
+            };
+
+            return true;
+        }
+
+        // Processar comando de voz
+        async function processarComando(texto) {
+            document.getElementById('loading').classList.remove('hidden');
+            mostrarMensagem(`📝 "${texto}"`, 'info');
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 1000,
+                        messages: [{
+                            role: 'user',
+                            content: `Extraia as informações deste compromisso em português:
+"${texto}"
+
+Retorne APENAS um JSON (sem markdown):
+{
+  "descricao": "descrição",
+  "horario": "YYYY-MM-DDTHH:MM:SS",
+  "antecedencia": minutos_antes
+}
+
+Regras:
+- Se não houver data, use hoje
+- antecedencia padrão: 15 minutos
+- Fuso: Brasília (GMT-3)
+- Data atual: ${new Date().toISOString()}`
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                const textoResposta = data.content.find(c => c.type === 'text')?.text || '';
+                const jsonLimpo = textoResposta.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+                const compromissoData = JSON.parse(jsonLimpo);
+
+                const novoCompromisso = {
+                    id: Date.now(),
+                    descricao: compromissoData.descricao,
+                    horario: compromissoData.horario,
+                    antecedencia: compromissoData.antecedencia || 15,
+                    alertado: false
+                };
+
+                compromissos.push(novoCompromisso);
+                salvarCompromissos();
+                renderizarCompromissos();
+                mostrarMensagem(`✅ Compromisso adicionado! Alerta ${novoCompromisso.antecedencia} min antes.`, 'sucesso');
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                mostrarMensagem('❌ Erro ao processar. Tente novamente.', 'erro');
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        // Renderizar lista de compromissos
+        function renderizarCompromissos() {
+            const lista = document.getElementById('listaCompromissos');
+            const dicas = document.getElementById('dicas');
+            
+            if (compromissos.length === 0) {
+                lista.innerHTML = '<p style="text-align: center; opacity: 0.8;">Nenhum compromisso ainda. Use o comando de voz!</p>';
+                dicas.classList.remove('hidden');
+            } else {
+                dicas.classList.add('hidden');
+                compromissos.sort((a, b) => new Date(a.horario) - new Date(b.horario));
+                
+                lista.innerHTML = compromissos.map(comp => `
+                    <div class="compromisso-card">
+                        <div class="compromisso-header">
+                            <div class="badges">
+                                <span class="badge data-badge">${formatarData(comp.horario)}</span>
+                                <span class="badge hora-badge">${formatarHora(comp.horario)}</span>
+                            </div>
+                            <button class="btn-remover" onclick="removerCompromisso(${comp.id})">🗑️</button>
+                        </div>
+                        <p class="compromisso-descricao">${comp.descricao}</p>
+                        <p class="alerta-info">🔔 Alerta ${comp.antecedencia} min antes${comp.alertado ? ' ✅ Alertado' : ''}</p>
+                    </div>
+                `).join('');
+            }
+            
+            document.getElementById('contador').textContent = compromissos.length;
+        }
+
+        // Remover compromisso
+        function removerCompromisso(id) {
+            compromissos = compromissos.filter(c => c.id !== id);
+            salvarCompromissos();
+            renderizarCompromissos();
+            mostrarMensagem('🗑️ Compromisso removido', 'sucesso');
+        }
+
+        // Formatar data
+        function formatarData(horario) {
+            const data = new Date(horario);
+            const hoje = new Date();
+            const amanha = new Date(hoje);
+            amanha.setDate(amanha.getDate() + 1);
+
+            if (data.toDateString() === hoje.toDateString()) {
+                return 'Hoje';
+            } else if (data.toDateString() === amanha.toDateString()) {
+                return 'Amanhã';
+            } else {
+                return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+            }
+        }
+
+        // Formatar hora
+        function formatarHora(horario) {
+            return new Date(horario).toLocaleTimeString('pt-BR', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        }
+
+        // Mostrar mensagem
+        function mostrarMensagem(texto, tipo) {
+            const mensagemEl = document.getElementById('mensagem');
+            mensagemEl.textContent = texto;
+            mensagemEl.className = `mensagem ${tipo}`;
+            mensagemEl.classList.remove('hidden');
+        }
+
+        // Tocar som de alerta
+        function tocarAlertaSonoro() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Verificar compromissos
+        function verificarCompromissos() {
+            const agora = new Date();
+            
+            compromissos.forEach(comp => {
+                if (comp.alertado) return;
+                
+                const horarioCompromisso = new Date(comp.horario);
+                const antecedenciaMs = (comp.antecedencia || 15) * 60 * 1000;
+                const horarioAlerta = new Date(horarioCompromisso.getTime() - antecedenciaMs);
+                
+                if (agora >= horarioAlerta && agora < horarioCompromisso) {
+                    // Alertar
+                    tocarAlertaSonoro();
+                    
+                    if (Notification.permission === 'granted') {
+                        new Notification('🔔 Lembrete de Compromisso', {
+                            body: `${comp.descricao}\nEm ${comp.antecedencia} minutos às ${formatarHora(comp.horario)}`,
+                            requireInteraction: true
+                        });
+                    }
+                    
+                    if ('vibrate' in navigator) {
+                        navigator.vibrate([200, 100, 200, 100, 200]);
+                    }
+                    
+                    // Marcar como alertado
+                    comp.alertado = true;
+                    salvarCompromissos();
+                    renderizarCompromissos();
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('voiceBtn').addEventListener('click', () => {
+            if (!recognition) {
+                if (!inicializarReconhecimento()) return;
+            }
+            
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        });
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            carregarCompromissos();
+            pedirPermissoes();
+            
+            // Verificar compromissos a cada 30 segundos
+            setInterval(verificarCompromissos, 30000);
+        });
+    </script>
+</body>
+</html>
